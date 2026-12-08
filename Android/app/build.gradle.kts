@@ -38,7 +38,7 @@ android {
     buildTypes { getByName("debug") { isDebuggable = providers.gradleProperty("debuggable").orElse("true").get().toBoolean() } }
     // -Pprofileable=true lets simpleperf attach from adb shell to a non-debuggable build (perf runs only).
     defaultConfig { manifestPlaceholders["profileable"] = providers.gradleProperty("profileable").orElse("false").get() }
-    defaultConfig { manifestPlaceholders["appLabel"] = providers.gradleProperty("appLabel").orElse("LightTouch").get() }
+    defaultConfig { manifestPlaceholders["appLabel"] = providers.gradleProperty("appLabel").orElse("LightTouch Extreme").get() }
     buildFeatures { compose = true; aidl = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

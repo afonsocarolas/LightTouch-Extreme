@@ -258,7 +258,7 @@ build_android() {
         -PnetworkDeps="$LT_INPUTS/backend/deps/arm64-v8a/prefix" \
         -PengineRoot="$engine" -PfirmwareKitDir="$OUT/firmwarekit/android" \
         -PengineNoticeArm64="$engine/arm64-v8a/notices" \
-        -PappIdSuffix="${LT_APP_ID_SUFFIX:-}" -PappLabel="${LT_APP_LABEL:-LightTouch}" \
+        -PappIdSuffix="${LT_APP_ID_SUFFIX-.extreme}" -PappLabel="${LT_APP_LABEL:-LightTouch Extreme}" \
         -PsourceRevision="$(git -C "$REPO" rev-parse HEAD)" \
         -PsourceReference="${LT_SOURCE_REFERENCE:-https://github.com/blake-lucas/LightTouch/tree/$(git -C "$REPO" branch --show-current)}" \
         -PbuildRoot="$OBJ/android-gradle" -PmobileServicesArm64="$usb" \
