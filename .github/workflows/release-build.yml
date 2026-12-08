@@ -51,6 +51,9 @@ concurrency:
 
 env:
   RUST_VERSION: "1.99.1"
+  # LightTouch Extreme: guest tools come from the original project's "Guest packages" runs. That workflow needs the
+  # xcode-27 Mac runner, which this fork doesn't have, and the guest tools don't change with this fork's app code.
+  GUEST_TOOLS_REPO: blake-lucas/LightTouch
 
 jobs:
   setup:
@@ -75,7 +78,7 @@ jobs:
           ref="$IN_ENGINE"; [ -n "$ref" ] || ref=$(tr -d ' \n' < ci/release-engine)
           engine=$(gh api "repos/blake-lucas/qemu-ios/commits/$ref" --jq .sha)
           guest="$IN_GUEST"
-          [ -n "$guest" ] || guest=$(gh run list -R "$GITHUB_REPOSITORY" -w guest-package.yml --status success -L 1 \
+          [ -n "$guest" ] || guest=$(gh run list -R "$GUEST_TOOLS_REPO" -w guest-package.yml --status success -L 1 \
               --json databaseId --jq '.[0].databaseId')
           [ -n "$guest" ] || { echo '::error::no successful Guest packages run'; exit 1; }
           version="$IN_VERSION"
@@ -124,7 +127,7 @@ jobs:
       - name: Pinned inputs
         run: |
           python3 release-$VER/app/scripts/release/fetch-inputs.py "$CI_ROOT" ffmpeg appimagetool desktop-notices msys2 linux-engine-pgo windows-engine-pgo
-          gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GITHUB_REPOSITORY" -n guest-tools -D "$CI_ROOT/guest-tools"
+          gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GUEST_TOOLS_REPO" -n guest-tools -D "$CI_ROOT/guest-tools"
           cat "$CI_ROOT/guest-tools/VERSION"
       - name: Linux build image
         run: docker build -q -t lighttouch-linux-build -f release-$VER/app/scripts/release/linux-build.Dockerfile release-$VER/app/scripts/release
@@ -241,7 +244,7 @@ jobs:
       - name: Pinned inputs
         run: |
           python3 release-$VER/app/scripts/release/fetch-inputs.py "$CI_ROOT" android-angle android-frontend-notices android-engine-pgo
-          gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GITHUB_REPOSITORY" -n guest-tools -D "$CI_ROOT/guest-tools"
+          gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GUEST_TOOLS_REPO" -n guest-tools -D "$CI_ROOT/guest-tools"
           cat "$CI_ROOT/guest-tools/VERSION"
       - name: Android dependency recipes
         id: android-recipes
@@ -396,7 +399,7 @@ jobs:
       - name: Pinned inputs
         run: |
           python3 release-$VER/app/scripts/release/fetch-inputs.py "$CI_ROOT" ffmpeg desktop-notices macos-usb-bridge
-          gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GITHUB_REPOSITORY" -n guest-tools -D "$CI_ROOT/guest-tools"
+          gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GUEST_TOOLS_REPO" -n guest-tools -D "$CI_ROOT/guest-tools"
           mkdir -p "$CI_ROOT/ltm" && ditto -x -k "$CI_ROOT/LightTouchMac-universal.zip" "$CI_ROOT/ltm"
           usb=$(find "$CI_ROOT/ltm" -path '*/Contents/MacOS/usbmuxd' -type f | head -1)
           [ -n "$usb" ] || { echo '::error::no Contents/MacOS/usbmuxd in the LightTouchMac app'; exit 1; }
