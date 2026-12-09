@@ -316,6 +316,12 @@ impl Board {
         }
     }
 
+    /// iPhone 5c GSM (n48ap, S5L8950): the iPhone 5's chip, memory map and 640x1136 panel. Board ID 0x0A as Apple's
+    /// tables give N48AP; the model number is a placeholder until one is read off a real unit.
+    pub fn n48() -> Board {
+        Board { board_id: 0x0A, model_number: "ME499", ..Board::n42() }
+    }
+
     /// iPhone 3GS (S5L8920): -M n88, model MB715. Its baseband node is unmatched (no modem model yet).
     pub fn n88() -> Board {
         Board {
@@ -364,6 +370,7 @@ impl Board {
             "N88AP" => Board::n88(),
             "N18AP" => Board::n18(),
             "N42AP" => Board::n42(),
+            "N48AP" => Board::n48(),
             _ => Board::k48(),
         }
     }
@@ -757,6 +764,13 @@ fn fill_dt(dt: &mut DeviceTree, memory_map: &[(String, u32, u32)], identity: &Un
                 dt.set("baseband", "snum", Value::Bytes(b"TESTSNUM0000".to_vec()))?;
             }
         }
+    }
+    // The iPhone 5c's TriStar 2 (CBTL1610) answers AppleTriStar2's system-ID IPC, which qemu-ios doesn't model, and
+    // iOS 7 panics without it. The same AppleTriStar kext drives the iPhone 5's CBTL1608 as AppleTHS7383, which the
+    // engine's A6 TriStar does answer; the two compatibles are the same length, so the slot takes it in place.
+    const TRISTAR: &str = "arm-io/i2c0/tristar";
+    if board.is_a6() && dt.value(TRISTAR, "compatible").is_some_and(|v| v.starts_with(b"tristar,cbtl1610")) {
+        dt.set(TRISTAR, "compatible", Value::Str("tristar,cbtl1608".into()))?;
     }
     if dt.has("arm-io", "chip-revision") {
         dt.set("arm-io", "chip-revision", Value::U32(board.chip_revision))?;
