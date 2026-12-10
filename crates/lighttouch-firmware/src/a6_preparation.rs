@@ -17,6 +17,8 @@ use plist::Value as PlistValue;
 use std::path::Path;
 
 pub struct Inputs<'a> {
+    /// The catalog board: n42ap, or n48ap (the iPhone 5c, whose modem firmware is Mav7Mav8).
+    pub board: &'a str,
     pub ipsw: &'a Path,
     pub decrypted: &'a Path,
     pub helpers: &'a Path,
@@ -111,7 +113,7 @@ pub fn volumes(i: &Inputs<'_>, fit: &fitcheck::Log, log: &dyn Fn(&str)) -> Resul
         }
         log("14G61 development cache enables the installed OpenGLES framework; native code retained");
     }
-    let mav5 = baseband::install_mav5(&Ipsw::open(i.ipsw)?, "n42ap", &mut ed)?;
+    let mav5 = baseband::install_mav5(&Ipsw::open(i.ipsw)?, i.board, &mut ed)?;
     log(&format!("Original modem firmware: {} files", mav5.len()));
     root_owned.extend(mav5);
     ed.commit()?;

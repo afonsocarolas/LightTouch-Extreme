@@ -28,6 +28,8 @@ pub const RECIPE: &str = "n42";
 pub const SEED_PREFIX: &str = "iphone5";
 pub const STORAGE: &str = "16g";
 pub const MODEL_NUMBER: &str = "MD299";
+/// The iPhone 5c's (n48ap, recipe "n48"): a placeholder until one is read off a real unit, as kboot's `Board::n48`.
+pub const N48_MODEL_NUMBER: &str = "ME499";
 pub const BOOT_STEP: &str = "Writing the identity";
 pub const VOLUMES_STEP: &str = "Building the system and data volumes";
 pub const STORE_STEP: &str = "Restoring the flash";
@@ -41,6 +43,8 @@ pub const GUEST_TOOLS: &[&str] =
     &["it_initialize", "it_mobilegestalt", "launchd-cache-template", "it_agent", "httpget-armv7", "libappsync.dylib"];
 pub const BASE_MACHINE_OPTIONS: [(&str, &str); 3] = [("ppn", "on"), ("camera", "on"), ("quiet-boot", "on")];
 pub const FIRST_BOOT_DONE: &str = "Process SpringBoard (";
+/// iOS 7 logs no "Process SpringBoard (" line; SpringBoard asks lockdown for the activation state once its UI is up.
+pub const FIRST_BOOT_DONE_IOS7: &str = "lockdown says the device is";
 /// The restore boot's limit: 14G61's takes ~200 s on a Ryzen 7 3700X under Linux (120 s of it the restore job's
 /// start delay); a phone is several times slower again, so the same two hours as the first boot.
 pub const RESTORE_TIMEOUT: f64 = 7200.0;
@@ -198,6 +202,7 @@ impl Board for N42Board {
                 c.o.helper_path.display()
             ));
         }
+        // The engine lists its one A6 machine (iPhone-5) under n42ap; the 5c runs on it too.
         self.helper_hardware = Some(c.o.helper.hardware(machine::Board::N42)?);
         let missing: Vec<&str> = GUEST_TOOLS.iter().copied().filter(|n| !c.o.guest_tools.join(n).is_file()).collect();
         if !missing.is_empty() {
@@ -205,9 +210,10 @@ impl Board for N42Board {
         }
         Ok(())
     }
-    fn identity(&mut self, _c: &mut Context, seed: &str, path: &Path) -> Result<Option<String>> {
+    fn identity(&mut self, c: &mut Context, seed: &str, path: &Path) -> Result<Option<String>> {
         // The UDID is the guest's own (the A6 hashes its ECID, not the IMEI): the host's pair record is named by it.
-        let ident = UnitIdentity::synthesize(seed, STORAGE, Some(MODEL_NUMBER))?.adding_imei(seed).with_a6_udid();
+        let model = if c.e().board == "n48ap" { N48_MODEL_NUMBER } else { MODEL_NUMBER };
+        let ident = UnitIdentity::synthesize(seed, STORAGE, Some(model))?.adding_imei(seed).with_a6_udid();
         ident.write(path)?;
         let udid = ident.udid().map(str::to_string);
         self.ident = Some(ident);
@@ -220,8 +226,10 @@ impl Board for N42Board {
     }
     fn volumes(&mut self, c: &mut Context) -> Result<()> {
         let records = c.work.join("a6");
+        let board = c.e().board.clone();
         let setup_finished = c.e().released.as_deref().and_then(release_noon);
         let inputs = crate::a6_preparation::Inputs {
+            board: &board,
             ipsw: &c.o.ipsw,
             decrypted: c.decrypted()?,
             helpers: &c.o.guest_tools,
@@ -304,22 +312,23 @@ impl Board for N42Board {
         let mut options = self.machine_options();
         let imei = options.remove("imei");
         let serial = c.work.join("seal.log");
+        let done = if c.e().major() < 8 { FIRST_BOOT_DONE_IOS7 } else { FIRST_BOOT_DONE };
         let config = self.one_shot_config(&c.file("kboot.bin"), &c.nand, options, imei.as_deref(), &serial)?;
         let (r, text) = oneshot::run_powerdown(
             &c.o.helper,
             &config.argv,
             &serial,
-            FIRST_BOOT_DONE,
+            done,
             FIRST_BOOT_POWERDOWN_DELAY,
             FIRST_BOOT_TIMEOUT,
             &|l| c.log(l),
         )?;
-        if !(r.exited && text.contains(FIRST_BOOT_DONE)) {
+        if !(r.exited && text.contains(done)) {
             return Err(Error::new(
                 Code::OneshotFailed,
                 format!(
                     "first boot: {} after {} s",
-                    if text.contains(FIRST_BOOT_DONE) { "no clean halt" } else { "no Home screen" },
+                    if text.contains(done) { "no clean halt" } else { "no Home screen" },
                     r.seconds as i64
                 ),
             ));

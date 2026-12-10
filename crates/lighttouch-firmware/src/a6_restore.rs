@@ -390,8 +390,13 @@ pub fn write_bundle(i: &BundleInputs<'_>, now: i64, log: &dyn Fn(&str)) -> Resul
      * UserEventAgent in the restore ramdisk) nor KeepAlive PathState on
      * /dev/rdisk0 (devfs: never fires) can start it on the disk instead.
      * The stock job is replaced only in this temporary restore ramdisk. */
-    {
-        const JOB: &str = "System/Library/LaunchDaemons/com.apple.restored_external.plist";
+    /* iOS 7's restore ramdisk (the iPhone 5c's 11A470a) has no LaunchDaemons: its launchd carries the job and starts
+     * restored_external at load, so there is no job to delay and it_initialize's own /dev/rdisk0 wait covers the
+     * format. */
+    const JOB: &str = "System/Library/LaunchDaemons/com.apple.restored_external.plist";
+    if source.record(JOB).is_err() {
+        log("restore ramdisk: no restored_external job (launchd's own); it_initialize starts at launchd's load");
+    } else {
         const START_DELAY: u64 = 120;
         let record = source.record(JOB)?;
         let mut job = plist::Value::from_reader(Cursor::new(source.contents(&record)?))

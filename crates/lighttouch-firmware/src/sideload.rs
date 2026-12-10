@@ -35,7 +35,8 @@ fn put_be64(b: &mut [u8], o: usize, v: u64) {
 /// job's `DYLD_INSERT_LIBRARIES`. Rename only that marker; keep all code, command sizes and
 /// entitlements. `SideloadInsertion.installationServiceAllowingHelper`.
 fn installation_service_allowing_helper(input: &[u8]) -> Result<Vec<u8>> {
-    let images = codesign::images(input).ok_or_else(|| crate::unsupported!("Unsupported installation-service dyld restriction"))?;
+    let images = codesign::images(input)
+        .ok_or_else(|| crate::unsupported!("Unsupported installation-service dyld restriction"))?;
     if images.len() != 1 || images[0].is_64bit || images[0].cputype != 12 {
         return Err(crate::unsupported!("Unsupported installation-service dyld restriction"));
     }
@@ -228,12 +229,9 @@ fn job_dictionary(bytes: &[u8]) -> Result<Dictionary> {
 
 /// `LaunchdCache.updatingStandalone`: update only named jobs in the native v4 metadata of a fat
 /// `xpcd_cache.dylib`; slice sizes, offsets, unrelated jobs and other architectures stay unchanged.
-pub fn updating_standalone(
-    original: &[u8],
-    jobs: &BTreeMap<String, Vec<u8>>,
-    removing: &[String],
-) -> Result<Vec<u8>> {
-    let images = codesign::images(original).ok_or_else(|| crate::unsupported!("unsupported standalone launchd service cache"))?;
+pub fn updating_standalone(original: &[u8], jobs: &BTreeMap<String, Vec<u8>>, removing: &[String]) -> Result<Vec<u8>> {
+    let images = codesign::images(original)
+        .ok_or_else(|| crate::unsupported!("unsupported standalone launchd service cache"))?;
     if images.len() < 2 || original.len() < 8 || be32(original, 0) != 0xcafe_babe {
         return Err(crate::unsupported!("unsupported standalone launchd service cache"));
     }
@@ -318,7 +316,11 @@ fn refresh_launchd_cache(ed: &mut Editor, helpers: &Path, jobs: &[&str]) -> Resu
 
 fn major(ed: &Editor) -> Result<u32> {
     Ok(plistedit::read(ed, SYSTEM_VERSION)?
-        .and_then(|d| d.get("ProductVersion").and_then(Value::as_string).map(|v| v.split('.').next().unwrap_or("").parse().unwrap_or(0)))
+        .and_then(|d| {
+            d.get("ProductVersion")
+                .and_then(Value::as_string)
+                .map(|v| v.split('.').next().unwrap_or("").parse().unwrap_or(0))
+        })
         .unwrap_or(0))
 }
 
@@ -326,13 +328,11 @@ fn major(ed: &Editor) -> Result<u32> {
 pub fn install(system: &Path, helpers: &Path) -> Result<()> {
     let mut v = Editor::open(system)?;
     let major = major(&v)?;
-    let mut root = vec![
-        AGENT.1.to_string(),
-        HTTPGET.1.to_string(),
-        APPSYNC.1.to_string(),
-        AGENT_JOB.to_string(),
-        XPCD_CACHE.to_string(),
-    ];
+    let mut root = vec![AGENT.1.to_string(), HTTPGET.1.to_string(), APPSYNC.1.to_string(), AGENT_JOB.to_string()];
+    // iOS 8+ launchd reads its jobs from xpcd's cache; iOS 7's (the iPhone 5c's 11A470a) reads the plists themselves.
+    if major >= 8 {
+        root.push(XPCD_CACHE.to_string());
+    }
     // iOS 8+ release installd ignores the configured helper while this empty dyld restriction marker
     // is present. Older profiles are intact.
     if major >= 8 && v.exists("usr/libexec/installd") {
@@ -396,20 +396,22 @@ pub fn install(system: &Path, helpers: &Path) -> Result<()> {
     if !patched {
         return Err(crate::internal!("No supported installd job on this image"));
     }
-    refresh_launchd_cache(
-        &mut v,
-        helpers,
-        &[
-            AGENT_JOB,
-            OLD_AGENT_JOB,
-            "System/Library/LaunchDaemons/com.apple.SpringBoard.plist",
-            "System/Library/LaunchDaemons/com.apple.mobile.installd.plist",
-            "System/Library/LaunchDaemons/com.apple.installd.plist",
-            // Disabled by the bake (no HCI on the UART): iOS 10's launchd reads only this cache, so without it
-            // BTServer and the BlueTool it starts ran anyway (~20 s of the first start's guest CPU).
-            crate::system_edits::BT_JOB,
-        ],
-    )?;
+    if major >= 8 {
+        refresh_launchd_cache(
+            &mut v,
+            helpers,
+            &[
+                AGENT_JOB,
+                OLD_AGENT_JOB,
+                "System/Library/LaunchDaemons/com.apple.SpringBoard.plist",
+                "System/Library/LaunchDaemons/com.apple.mobile.installd.plist",
+                "System/Library/LaunchDaemons/com.apple.installd.plist",
+                // Disabled by the bake (no HCI on the UART): iOS 10's launchd reads only this cache, so without it
+                // BTServer and the BlueTool it starts ran anyway (~20 s of the first start's guest CPU).
+                crate::system_edits::BT_JOB,
+            ],
+        )?;
+    }
     v.commit()?;
     let vol = crate::hfs::Volume::open(system, true)?;
     let refs: Vec<&str> = root.iter().map(String::as_str).collect();
@@ -458,7 +460,13 @@ mod tests {
     fn metadata_padding_round_trips() {
         let d = crate::plistedit::dictionary([
             ("VersionNumber", 4.into()),
-            ("LaunchDaemons", Value::Dictionary(crate::plistedit::dictionary([("/a.plist", Value::Dictionary(crate::plistedit::dictionary([("Label", "a".into())])))]))),
+            (
+                "LaunchDaemons",
+                Value::Dictionary(crate::plistedit::dictionary([(
+                    "/a.plist",
+                    Value::Dictionary(crate::plistedit::dictionary([("Label", "a".into())])),
+                )])),
+            ),
         ]);
         let out = padded_metadata(&d, 4096).unwrap();
         assert_eq!(out.len(), 4096);

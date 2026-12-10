@@ -11,14 +11,24 @@ pub const MAV5_DIRECTORY: &str = "usr/local/standalone/firmware/Baseband/Mav5";
 pub const PAYLOADS: [&str; 8] =
     ["apps.mbn", "dsp1.mbn", "dsp2.mbn", "dsp3.mbn", "rpm.mbn", "sbl1.mbn", "sbl2.mbn", "restoresbl1.mbn"];
 
-fn mav5_members(components: &std::collections::BTreeMap<String, String>, board: &str) -> Result<Vec<String>> {
-    if !["n41ap", "n42ap"].contains(&board.to_ascii_lowercase().as_str()) {
-        return Err(crate::unsupported!("No supported Mav5 firmware for {board}"));
+/// The modem family's folder under Baseband and its IPSW archives' prefix: the iPhone 5's Mav5, the iPhone 5c's
+/// Mav7Mav8 (the same eight payloads in its `.bbfw`).
+fn modem(board: &str) -> Option<&'static str> {
+    match board.to_ascii_lowercase().as_str() {
+        "n41ap" | "n42ap" => Some("Mav5"),
+        "n48ap" | "n49ap" => Some("Mav7Mav8"),
+        _ => None,
     }
+}
+
+fn mav5_members(components: &std::collections::BTreeMap<String, String>, board: &str) -> Result<Vec<String>> {
+    let Some(family) = modem(board) else {
+        return Err(crate::unsupported!("No supported Mav5 firmware for {board}"));
+    };
     let member = components
         .get("BasebandFirmware")
         .ok_or_else(|| crate::unsupported!("No supported Mav5 firmware for {board}"))?;
-    if !(member.starts_with("Firmware/Mav5-")
+    if !(member.starts_with(&format!("Firmware/{family}-"))
         && member.ends_with(".Release.bbfw")
         && member.split('/').count() == 2
         && !member.contains('\\')
@@ -31,7 +41,7 @@ fn mav5_members(components: &std::collections::BTreeMap<String, String>, board: 
 
 /// iOS 7's folder-backed BBUpdater source needs the original unpacked images as well as the
 /// versioned archive and metadata; keep iOS 6's proven layout.
-fn expanded_assets(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
+fn expanded_assets(bytes: &[u8], directory: &str) -> Result<Vec<(String, Vec<u8>)>> {
     let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
         .map_err(|e| crate::unsupported!("Missing or invalid Mav5 archive: {e}"))?;
     let mut out = Vec::new();
@@ -46,7 +56,7 @@ fn expanded_assets(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
         entry
             .read_to_end(&mut data)
             .map_err(|e| crate::unsupported!("Could not read Mav5 payload {name}: {e}"))?;
-        out.push((format!("{MAV5_DIRECTORY}/{name}"), data));
+        out.push((format!("{directory}/{name}"), data));
     }
     Ok(out)
 }
@@ -56,6 +66,10 @@ fn expanded_assets(bytes: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
 pub fn install_mav5(ipsw: &Ipsw, board: &str, system: &mut Editor) -> Result<Vec<String>> {
     let components = ipsw::build_components(ipsw, board)?;
     let members = mav5_members(&components, board)?;
+    let directory = match modem(board) {
+        Some("Mav5") | None => MAV5_DIRECTORY.to_string(),
+        Some(family) => format!("usr/local/standalone/firmware/Baseband/{family}"),
+    };
     let mut assets: Vec<(String, Vec<u8>)> = Vec::new();
     for member in &members {
         let bytes = ipsw.read(member)?;
@@ -69,7 +83,7 @@ pub fn install_mav5(ipsw: &Ipsw, board: &str, system: &mut Editor) -> Result<Vec
                 .ok_or_else(|| crate::unsupported!("Invalid modem metadata: {member}"))?;
         }
         let name = member.rsplit('/').next().unwrap_or(member);
-        assets.push((format!("{MAV5_DIRECTORY}/{name}"), bytes));
+        assets.push((format!("{directory}/{name}"), bytes));
     }
     let version = RestoreInfo::read(ipsw)?.product_version;
     let major: u32 = version.split('.').next().and_then(|m| m.parse().ok()).unwrap_or(0);
@@ -77,7 +91,7 @@ pub fn install_mav5(ipsw: &Ipsw, board: &str, system: &mut Editor) -> Result<Vec
         return Err(crate::unsupported!("Unsupported Mav5 system version: {version}"));
     }
     if major >= 7 {
-        assets.extend(expanded_assets(&assets[0].1)?);
+        assets.extend(expanded_assets(&assets[0].1, &directory)?);
     }
     for (path, bytes) in &assets {
         if let Some(meta) = system.lstat(path)? {
@@ -86,8 +100,8 @@ pub fn install_mav5(ipsw: &Ipsw, board: &str, system: &mut Editor) -> Result<Vec
             }
         }
     }
-    system.mkdirs(MAV5_DIRECTORY)?;
-    let mut written = vec![MAV5_DIRECTORY.to_string()];
+    system.mkdirs(&directory)?;
+    let mut written = vec![directory.clone()];
     for (path, bytes) in assets {
         system.write(&path, bytes, Some(0o644))?;
         written.push(path);
@@ -106,6 +120,9 @@ mod tests {
         c.insert("BasebandFirmware".into(), "Firmware/Mav5-1.Release.bbfw".into());
         assert_eq!(mav5_members(&c, "n42ap").unwrap()[1], "Firmware/Mav5-1.Release.plist");
         assert!(mav5_members(&c, "n90ap").is_err());
+        c.insert("BasebandFirmware".into(), "Firmware/Mav7Mav8-1.00.06.Release.bbfw".into());
+        assert_eq!(mav5_members(&c, "n48ap").unwrap()[1], "Firmware/Mav7Mav8-1.00.06.Release.plist");
+        assert!(mav5_members(&c, "n42ap").is_err());
         c.insert("BasebandFirmware".into(), "Firmware/../x.Release.bbfw".into());
         assert!(mav5_members(&c, "n42ap").is_err());
     }

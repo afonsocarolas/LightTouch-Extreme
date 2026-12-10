@@ -25,6 +25,8 @@ pub enum Board {
     N81,
     N90,
     N42,
+    /// iPhone 5c GSM: the iPhone 5's A6, run on the engine's iPhone-5 machine (LightTouch Extreme).
+    N48,
 }
 
 impl Board {
@@ -39,6 +41,7 @@ impl Board {
             "n81ap" => Board::N81,
             "n90ap" => Board::N90,
             "n42ap" => Board::N42,
+            "n48ap" => Board::N48,
             _ => return None,
         })
     }
@@ -53,6 +56,7 @@ impl Board {
             Board::N81 => "n81ap",
             Board::N90 => "n90ap",
             Board::N42 => "n42ap",
+            Board::N48 => "n48ap",
         }
     }
     pub fn soc(self) -> Soc {
@@ -61,7 +65,7 @@ impl Board {
             Board::N72 => Soc::S5l8720,
             Board::N18 | Board::N88 => Soc::S5l8920,
             Board::K48 | Board::N81 | Board::N90 => Soc::S5l8930,
-            Board::N42 => Soc::S5l8950,
+            Board::N42 | Board::N48 => Soc::S5l8950,
         }
     }
     pub fn product_type(self) -> &'static str {
@@ -75,6 +79,7 @@ impl Board {
             Board::N81 => "iPod4,1",
             Board::N90 => "iPhone3,1",
             Board::N42 => "iPhone5,2",
+            Board::N48 => "iPhone5,3",
         }
     }
     pub fn marketing_name(self) -> &'static str {
@@ -88,10 +93,11 @@ impl Board {
             Board::N81 => "iPod touch (4th generation)",
             Board::N90 => "iPhone 4",
             Board::N42 => "iPhone 5",
+            Board::N48 => "iPhone 5c",
         }
     }
     pub fn is_phone(self) -> bool {
-        matches!(self, Board::M68 | Board::N88 | Board::N90 | Board::N42)
+        matches!(self, Board::M68 | Board::N88 | Board::N90 | Board::N42 | Board::N48)
     }
     /// The S5L8920/S5L8930 boards: prepared alike, booted by kboot (iBoot too on K48).
     pub fn is_kboot(self) -> bool {

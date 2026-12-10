@@ -57,6 +57,11 @@ pub fn prepare(kernel: &[u8], system: &Path, restore_ramdisk: Option<&Path>) -> 
             paths.push(SEAL_EXECUTABLE);
         }
         paths
+    } else if major_version(&volume)? == Some(7) {
+        // iOS 7's AMFI still honors amfi_allow_any_signature / cs_enforcement_disable with the device tree's
+        // debug-enabled (kboot sets both), as the A4 boards' iOS 7 does, so the stock kernel runs the staged helpers
+        // with no trust-table entries.
+        return Ok(Prepared { kernel: kernel.to_vec(), assets: Vec::new() });
     } else {
         return Err(crate::unsupported!("A6 guest assets: unsupported kernel or asset inventory"));
     };
@@ -125,6 +130,17 @@ pub fn knowing_amfid(kernel: &[u8], assets: &[Asset]) -> Result<Vec<u8>> {
     let mut out = kernel.to_vec();
     out[AMFID_CDHASH_AT..AMFID_CDHASH_AT + 20].copy_from_slice(&new);
     Ok(out)
+}
+
+/// The System volume's iOS major version, if its SystemVersion.plist says.
+fn major_version(volume: &Volume) -> Result<Option<u32>> {
+    let Ok(record) = volume.record("System/Library/CoreServices/SystemVersion.plist") else { return Ok(None) };
+    let bytes = volume.contents(&record)?;
+    let version = plist::Value::from_reader(std::io::Cursor::new(bytes))
+        .ok()
+        .and_then(plist::Value::into_dictionary)
+        .and_then(|d| d.get("ProductVersion").and_then(plist::Value::as_string).map(str::to_string));
+    Ok(version.and_then(|v| v.split('.').next().and_then(|m| m.parse().ok())))
 }
 
 fn invalid(detail: &str) -> crate::Error {
