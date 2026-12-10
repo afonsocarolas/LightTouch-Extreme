@@ -15,8 +15,8 @@ impl Target {
     pub fn of(product_type: &str, ios: &str) -> Option<Self> {
         let arch = match product_type {
             "iPod1,1" | "iPhone1,1" | "iPhone1,2" | "iPod2,1" => "armv6",
-            // the iPhone 5's A6 is armv7s, which runs armv7 code
-            "iPod3,1" | "iPhone2,1" | "iPad1,1" | "iPod4,1" | "iPhone3,1" | "iPhone5,2" => "armv7",
+            // the iPhone 5's and 5c's A6 is armv7s, which runs armv7 code
+            "iPod3,1" | "iPhone2,1" | "iPad1,1" | "iPod4,1" | "iPhone3,1" | "iPhone5,2" | "iPhone5,3" => "armv7",
             _ => return None,
         };
         let family = if product_type.starts_with("iPad") { "2" } else { "1" };

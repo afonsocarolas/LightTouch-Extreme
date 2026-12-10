@@ -59,7 +59,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
     let status = app.model.modem_status().cloned();
     let modem_error = app.model.modem_error().map(str::to_string);
     let sent = app.model.session.as_ref().map(|s| s.sent_texts.clone()).unwrap_or_default();
-    let gps = device.board == "n88ap" || device.board == "n42ap" || status.as_ref().is_some_and(|s| s.gps);
+    let gps = matches!(device.board.as_str(), "n88ap" | "n42ap" | "n48ap") || status.as_ref().is_some_and(|s| s.gps);
     let mut edited = saved.clone();
     let mut button = app.model.settings.carrier_button;
     let mut problem: Option<String> = None;
@@ -469,7 +469,7 @@ fn unavailable_reason(app: &App) -> String {
     match app.model.current() {
         None => "Select an iPhone to change its carrier, calls and texts.".to_string(),
         Some(d) => format!(
-            "{} has no phone modem. Carrier settings apply to the original iPhone, iPhone 3GS, iPhone 4 and iPhone 5.",
+            "{} has no phone modem. Carrier settings apply to the original iPhone, iPhone 3GS, iPhone 4, iPhone 5 and iPhone 5c.",
             d.model
         ),
     }

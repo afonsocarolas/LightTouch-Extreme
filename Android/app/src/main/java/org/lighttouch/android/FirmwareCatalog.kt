@@ -32,6 +32,10 @@ internal data class CatalogFirmware(
     val supportDetail get() = when {
         // The iPhone 5 runs everything it was tried with, at a fraction of the other boards' speed.
         support == Support.EXPERIMENTAL && board == "n42ap" -> "Works on LightTouch, but runs much slower than the other devices for now."
+        // The iPhone 5c (on the iPhone 5's machine) reaches its lock screen; its Wi-Fi, sound and motion sensor
+        // aren't modeled yet.
+        support == Support.EXPERIMENTAL && board == "n48ap" ->
+            "Starts up to the lock screen, slowly. Wi-Fi, sound and the motion sensor don't work yet."
         else -> support.detail
     }
     /**

@@ -122,6 +122,7 @@ pub const PRODUCT_ORDER: &[&str] = &[
     "iPhone2,1",
     "iPhone3,1",
     "iPhone5,2",
+    "iPhone5,3",
     "iPad1,1",
 ];
 
@@ -179,6 +180,11 @@ impl Firmware {
             Support::Experimental if self.board == "n42ap" => {
                 "Works on LightTouch, but runs much slower than the other devices for now."
             }
+            // The iPhone 5c (on the iPhone 5's machine) reaches its lock screen; its Wi-Fi, sound and motion sensor
+            // aren't modeled yet.
+            Support::Experimental if self.board == "n48ap" => {
+                "Starts up to the lock screen, slowly. Wi-Fi, sound and the motion sensor don't work yet."
+            }
             support => support.detail(),
         }
     }
@@ -233,6 +239,8 @@ impl Firmware {
         match self.board.as_str() {
             "n72ap" => ("about a minute", "1.5 GB"),
             "n42ap" => ("10 to 20 minutes", "10 GB"),
+            // The iPhone 5c (11A470a): 25 min in WSL on an i7-13620H, its first boot 442 s of that.
+            "n48ap" => ("20 to 30 minutes", "10 GB"),
             _ => ("a few minutes", "5 GB"),
         }
     }
@@ -358,6 +366,7 @@ pub fn short_product_name(product_type: &str) -> &'static str {
         "iPhone2,1" => "iPhone 3GS",
         "iPhone3,1" => "iPhone 4",
         "iPhone5,2" => "iPhone 5",
+        "iPhone5,3" => "iPhone 5c",
         "iPad1,1" => "iPad",
         _ => "iOS device",
     }

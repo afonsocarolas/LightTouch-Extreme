@@ -80,7 +80,7 @@ internal class PrepareState {
 }
 
 /** Order devices appear in: iPods, iPhones, then the iPad, each oldest first. */
-private val deviceOrder = listOf("iPod1,1", "iPod2,1", "iPod3,1", "iPod4,1", "iPhone1,1", "iPhone1,2", "iPhone2,1", "iPhone3,1", "iPhone5,2", "iPad1,1")
+private val deviceOrder = listOf("iPod1,1", "iPod2,1", "iPod3,1", "iPod4,1", "iPhone1,1", "iPhone1,2", "iPhone2,1", "iPhone3,1", "iPhone5,2", "iPhone5,3", "iPad1,1")
 
 /** Version strings compared numerically: 3.1.10 after 3.1.3. */
 private val versionOrder = Comparator<CatalogFirmware> { a, b ->
@@ -96,7 +96,7 @@ private val versionOrder = Comparator<CatalogFirmware> { a, b ->
 private data class PreparationCost(val time: String, val space: String, val note: String = "")
 private fun preparationCost(firmware: CatalogFirmware?) = when (firmware?.board) {
     "n72ap" -> PreparationCost("about a minute", "1.5 GB")
-    "n42ap" -> PreparationCost("20 to 40 minutes", "10 GB",
+    "n42ap", "n48ap" -> PreparationCost("20 to 40 minutes", "10 GB",
         "Keep the phone plugged in.")
     else -> PreparationCost("a few minutes", "5 GB")
 }

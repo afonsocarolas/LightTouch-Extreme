@@ -301,7 +301,7 @@ static BootRoute boot_route(const std::string &board, const Json &lock) {
         {"n72ap", {BootFamily::S5L8720, false}}, {"n18ap", {BootFamily::A4, false}},
         {"n88ap", {BootFamily::A4, true}},       {"k48ap", {BootFamily::A4, false}},
         {"n81ap", {BootFamily::A4, false}},      {"n90ap", {BootFamily::A4, true}},
-        {"n42ap", {BootFamily::A4, true}}};
+        {"n42ap", {BootFamily::A4, true}},       {"n48ap", {BootFamily::A4, true}}};
     const auto b = boards.find(board);
     require(b != boards.end(), "no boot route for board " + board, LT_UNSUPPORTED);
     BootRoute r{b->second.first, "", b->second.second, {}};
@@ -1744,7 +1744,8 @@ lt_status lt_device_boot_argv(lt_device *d, const lt_boot_config *c, int *argc, 
         const bool n72 = route.family == lt::BootFamily::S5L8720, s5l8900 = route.family == lt::BootFamily::S5L8900;
         // The iPhone 5 (Light Touch for Mac's BootRecipe.iPhone5): no die-id option, its Wi-Fi a USB
         // HSIC device given the identity's MAC, its modem's IMEI a -global, and multi-threaded TCG for its two cores.
-        const bool a6 = board == "n42ap";
+        // The iPhone 5c (n48ap) runs on the same A6 machine.
+        const bool a6 = board == "n42ap" || board == "n48ap";
         std::string wifi_mac;
         if (route.needs_bootrom())
             lt::require(c->bootrom_path && lt::fs::is_regular_file(c->bootrom_path),

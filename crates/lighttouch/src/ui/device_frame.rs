@@ -130,7 +130,8 @@ impl Skin {
     pub fn for_board(board: Option<&str>) -> Skin {
         match board {
             Some(b) if b.starts_with("n81") => Self::IPOD_TOUCH_4,
-            Some(b) if b.starts_with("n42") => Self::IPHONE_5,
+            // The iPhone 5c shares the iPhone 5's screen and outline (its plastic shell is 0.4 mm larger).
+            Some(b) if b.starts_with("n42") || b.starts_with("n48") => Self::IPHONE_5,
             Some(b) if b.starts_with("k48") => Self::IPAD,
             Some(b) if ["m68", "n82", "n88", "n90"].iter().any(|p| b.starts_with(p)) => Self::IPHONE,
             _ => Self::IPOD_TOUCH_2,
@@ -296,7 +297,7 @@ pub fn real_scale(
 pub fn screen_pixels(board: Option<&str>) -> [u32; 2] {
     match board {
         Some(b) if b.starts_with("n81") || b.starts_with("n90") => [640, 960],
-        Some(b) if b.starts_with("n42") => [640, 1136],
+        Some(b) if b.starts_with("n42") || b.starts_with("n48") => [640, 1136],
         Some(b) if b.starts_with("k48") => [768, 1024],
         _ => [320, 480],
     }

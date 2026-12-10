@@ -64,7 +64,8 @@ internal data class DeviceSkin(
         fun forBoard(board: String?): DeviceSkin = when {
             board == null -> ipodTouch2
             board.startsWith("n81") -> ipodTouch4
-            board.startsWith("n42") -> iphone5
+            // The iPhone 5c shares the iPhone 5's screen and outline (its plastic shell is 0.4 mm larger).
+            board.startsWith("n42") || board.startsWith("n48") -> iphone5
             board.startsWith("k48") -> ipad
             board.startsWith("m68") || board.startsWith("n82") || board.startsWith("n88") || board.startsWith("n90") -> iphone
             else -> ipodTouch2

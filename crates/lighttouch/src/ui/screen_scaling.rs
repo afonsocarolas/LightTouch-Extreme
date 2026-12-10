@@ -40,7 +40,7 @@ impl Screen {
         match self {
             Self::Classic => "iPhone, iPod touch",
             Self::Retina => "iPhone 4, iPod touch 4G",
-            Self::Tall => "iPhone 5",
+            Self::Tall => "iPhone 5, iPhone 5c",
             Self::Ipad => "iPad",
         }
     }

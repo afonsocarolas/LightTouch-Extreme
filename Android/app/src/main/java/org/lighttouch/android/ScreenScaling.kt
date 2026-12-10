@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
 internal fun screenPixels(board: String?): IntSize = when {
     board == null -> IntSize(320, 480)
     board.startsWith("n81") || board.startsWith("n90") -> IntSize(640, 960)
-    board.startsWith("n42") -> IntSize(640, 1136)
+    board.startsWith("n42") || board.startsWith("n48") -> IntSize(640, 1136)
     board.startsWith("k48") -> IntSize(768, 1024)
     else -> IntSize(320, 480)
 }
@@ -157,7 +157,7 @@ internal fun fullscreenFit(skin: DeviceSkin, pixels: IntSize, width: Float, heig
 private enum class PreviewScreen(val label: String, val resolution: String, val pixels: IntSize, val skin: DeviceSkin, val ipad: Boolean = false) {
     CLASSIC("iPhone, iPod touch", "320 × 480", IntSize(320, 480), DeviceSkin.ipodTouch2),
     RETINA("iPhone 4, iPod touch 4G", "640 × 960", IntSize(640, 960), DeviceSkin.ipodTouch4),
-    TALL("iPhone 5", "640 × 1136", IntSize(640, 1136), DeviceSkin.iphone5),
+    TALL("iPhone 5, iPhone 5c", "640 × 1136", IntSize(640, 1136), DeviceSkin.iphone5),
     IPAD("iPad", "1024 × 768", IntSize(768, 1024), DeviceSkin.ipad, ipad = true);
 
     companion object {

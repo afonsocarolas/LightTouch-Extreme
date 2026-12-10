@@ -83,7 +83,7 @@ internal fun SettingsScreen(host: GuestHost, onBack: () -> Unit) {
                     } else {
                         val reason = when {
                             device == null -> "Select an iPhone to change its carrier, calls and texts."
-                            else -> "${device.model} has no phone modem. Carrier settings apply to the original iPhone, iPhone 3GS, iPhone 4 and iPhone 5."
+                            else -> "${device.model} has no phone modem. Carrier settings apply to the original iPhone, iPhone 3GS, iPhone 4, iPhone 5 and iPhone 5c."
                         }
                         ActionRow(LtIcons.Signal, "Carrier", reason, enabled = false, tag = "open_carrier") {}
                     }

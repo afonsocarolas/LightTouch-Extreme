@@ -1007,7 +1007,7 @@ pub fn usb_args(dirs: &DataDirs, resources: &Resources, record: &str) -> Option<
         daemon,
         pairing: dirs.pairing(record),
         log: dirs.logs().join(format!("usbmuxd-{}.log", &record[..8.min(record.len())])),
-        app_pairs: info.as_ref().is_some_and(|r| r.board == "n42ap"),
+        app_pairs: info.as_ref().is_some_and(|r| r.board == "n42ap" || r.board == "n48ap"),
         pairing_seed: info.as_ref().map(|r| r.base_path.join("pairing")).filter(|p| p.is_dir()),
     })
 }
